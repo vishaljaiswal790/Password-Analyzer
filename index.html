@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Password Strength Analyzer</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: Arial, sans-serif;
+        background: linear-gradient(135deg, #0f172a, #1e293b);
+        color: #e5e7eb;
+      }
+
+      .container {
+        max-width: 500px;
+        margin: 40px auto;
+        background: #ffffff;
+        color: #111827;
+        border: 1px solid #d1d5db;
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+      }
+
+      h1 {
+        margin: 0 0 8px;
+        font-size: 22px;
+      }
+
+      .row {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+
+      input {
+        flex: 1;
+        padding: 10px;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        font-size: 15px;
+      }
+
+      button {
+        padding: 10px 12px;
+        border: none;
+        border-radius: 6px;
+        background: #2563eb;
+        color: #ffffff;
+        cursor: pointer;
+      }
+
+      button:hover {
+        opacity: 0.9;
+      }
+
+      .buttons {
+        flex-wrap: wrap;
+      }
+
+      .meter {
+        width: 100%;
+        height: 12px;
+        background: #e5e7eb;
+        border-radius: 999px;
+        overflow: hidden;
+        margin: 10px 0;
+      }
+
+      .meter-fill {
+        width: 0%;
+        height: 100%;
+        background: #000000;
+        transition: width 0.3s ease;
+      }
+
+      #resultText {
+        margin: 0 0 12px;
+        font-weight: bold;
+      }
+
+      #scoreText {
+        margin: 0 0 12px;
+      }
+
+      .suggestions {
+        border-top: 1px solid #e2e8f0;
+        padding-top: 10px;
+      }
+
+      .suggestions h3 {
+        margin: 0 0 8px;
+      }
+
+      .suggestions ul {
+        margin: 0;
+        padding-left: 18px;
+      }
+
+      @media (max-width: 560px) {
+        .container {
+          margin: 16px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>Password Strength Analyzer</h1>
+
+      <div class="row">
+        <input id="passwordInput" type="password" placeholder="Enter password" />
+        <button id="togglePasswordBtn" type="button">Show</button>
+      </div>
+
+      <div class="row buttons">
+        <button id="analyzeBtn" type="button">Analyze</button>
+      </div>
+
+      <div class="meter">
+        <div id="meterFill" class="meter-fill"></div>
+      </div>
+      <p id="resultText">Strength: -</p>
+      <p id="scoreText">Score: - / 100</p>
+
+      <div class="suggestions">
+        <h3>Suggestions</h3>
+        <ul id="suggestionsList">
+          <li>Type a password to start.</li>
+        </ul>
+      </div>
+    </div>
+
+    <script>
+      const passwordInput = document.getElementById("passwordInput");
+      const togglePasswordBtn = document.getElementById("togglePasswordBtn");
+      const analyzeBtn = document.getElementById("analyzeBtn");
+      const meterFill = document.getElementById("meterFill");
+      const resultText = document.getElementById("resultText");
+      const scoreText = document.getElementById("scoreText");
+      const suggestionsList = document.getElementById("suggestionsList");
+
+      const commonPasswords = ["123456", "password", "admin"];
+
+      function checkPassword(password) {
+        let score = 0;
+        const suggestions = [];
+
+        const hasLength = password.length >= 8;
+        const hasUpper = /[A-Z]/.test(password);
+        const hasLower = /[a-z]/.test(password);
+        const hasNumber = /[0-9]/.test(password);
+        const hasSpecial = /[^A-Za-z0-9]/.test(password);
+        const repeated = /(.)\1{2,}/.test(password);
+        const common = commonPasswords.includes(password.toLowerCase());
+
+        if (hasLength) score += 20;
+        if (hasUpper) score += 20;
+        if (hasLower) score += 20;
+        if (hasNumber) score += 20;
+        if (hasSpecial) score += 20;
+
+        if (repeated) score -= 20;
+        if (common) score -= 40;
+
+        if (score < 0) score = 0;
+        if (score > 100) score = 100;
+
+        if (!password) suggestions.push("Type a password first.");
+        if (!hasLength) suggestions.push("Use at least 8 characters.");
+        if (!hasUpper) suggestions.push("Add an uppercase letter.");
+        if (!hasLower) suggestions.push("Add a lowercase letter.");
+        if (!hasNumber) suggestions.push("Add a number.");
+        if (!hasSpecial) suggestions.push("Add a special character.");
+        if (repeated) suggestions.push("Avoid repeated characters like aaa.");
+        if (common) suggestions.push("Do not use common passwords.");
+        if (password && suggestions.length === 0) suggestions.push("Good password!");
+
+        return { score, suggestions };
+      }
+
+      function updateUI(score, suggestions) {
+        let label = "Weak";
+        let color = "#ef4444";
+
+        if (score >= 70) {
+          label = "Strong";
+          color = "#10b981";
+        } else if (score >= 40) {
+          label = "Medium";
+          color = "#f59e0b";
+        }
+
+        meterFill.style.width = passwordInput.value ? score + "%" : "0%";
+        meterFill.style.background = color;
+        resultText.textContent = passwordInput.value ? `Strength: ${label}` : "Strength: -";
+        scoreText.textContent = passwordInput.value ? `Score: ${score} / 100` : "Score: - / 100";
+
+        suggestionsList.innerHTML = "";
+        for (let i = 0; i < suggestions.length; i++) {
+          const li = document.createElement("li");
+          li.textContent = suggestions[i];
+          suggestionsList.appendChild(li);
+        }
+      }
+
+      function runAnalyzer() {
+        const password = passwordInput.value;
+        const result = checkPassword(password);
+        updateUI(result.score, result.suggestions);
+      }
+
+      passwordInput.addEventListener("input", runAnalyzer);
+      analyzeBtn.addEventListener("click", runAnalyzer);
+
+      togglePasswordBtn.addEventListener("click", function () {
+        if (passwordInput.type === "password") {
+          passwordInput.type = "text";
+          togglePasswordBtn.textContent = "Hide";
+        } else {
+          passwordInput.type = "password";
+          togglePasswordBtn.textContent = "Show";
+        }
+      });
+    </script>
+  </body>
+</html>
